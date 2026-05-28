@@ -1,58 +1,82 @@
-{ config, pkgs, lib, inputs, ... }:
-let
-  users = [ "muere" ];
-in
 {
+  config,
+  pkgs,
+  lib,
+  inputs,
+  ...
+}: let
+  users = ["muere"];
+in {
+  # ============================================================
+  # FUENTES
+  # ============================================================
+
   fonts.packages = with pkgs; [
-#     iosevka-comfy.comfy
-#     nerd-fonts.fira-code
-#     roboto
+    # iosevka-comfy.comfy
+    # nerd-fonts.fira-code
+    # roboto
   ];
 
+  # ============================================================
+  # PAQUETES DEL SISTEMA
+  # ============================================================
+
   environment.systemPackages = with pkgs; [
-#     ripgrep
+    ripgrep
+    alejandra
+    nixd
   ];
+
+  # ============================================================
+  # HOME MANAGER
+  # ============================================================
 
   home-manager.users = lib.genAttrs users (username: {
     programs.emacs = {
       enable = true;
       package = pkgs.emacs30-pgtk;
-      extraPackages = epkgs: with epkgs; [
-        # UI
-        dracula-theme
+      extraPackages = epkgs:
+        with epkgs; [
+          # --- UI ---
+          dracula-theme
+          vertico
+          orderless
+          marginalia
+          consult
+          consult-dir
 
-        vertico
-        orderless
-        marginalia
-        consult
-        rainbow-delimiters
+          # --- Modos de lenguaje ---
+          nix-mode
+          haskell-mode
 
-        # keybinds
-        evil
-        evil-collection
-        general
-        hydra
-        
-        #terminal
-        vterm
+          # --- LSP ---
+          lsp-mode
+          lsp-ui
+          lsp-pyright
+          # --- Autocompletado ---
+          corfu
+          cape
 
-        #programacion
-        magit
-        corfu
-        cape
-        envrc
-        # lsp
-        lsp-mode
-        lsp-ui
-        yasnippet
-        treesit-grammars.with-all-grammars
-        flycheck
-	      nix-mode
-	      
-	      #peticiones http
-	      restclient
+          # --- Git ---
+          magit
 
-      ];
+          # --- Modal editing ---
+          evil
+          evil-collection
+          undo-tree
+
+          # --- Navegación / búsqueda ---
+          wgrep
+          restclient
+
+          # --- Entorno ---
+          envrc
+
+          # --- Utilidades ---
+          hydra
+          helpful
+          gptel
+        ];
     };
 
     home.file.".config/emacs" = {

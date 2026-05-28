@@ -1,359 +1,536 @@
 ;;; init.el -*- lexical-binding: t; -*-
-;; interfaz mínima
+
+;; ============================================================
+;; STARTUP
+;; ============================================================
+
+(setq gc-cons-threshold 402653184
+      gc-cons-percentage 0.6)
+(defvar my/file-name-handler-alist file-name-handler-alist)
+(setq file-name-handler-alist nil)
+
+
+;; ============================================================
+;; INTERFAZ MÍNIMA
+;; ============================================================
+
 (add-to-list 'default-frame-alist '(fullscreen . maximized))
 (menu-bar-mode -1)
 (tool-bar-mode -1)
 (scroll-bar-mode -1)
-(setq-default cursor-in-non-selected-windows nil)
+(blink-cursor-mode -1)
+(tooltip-mode -1)
+(setq-default cursor-in-non-selected-windows nil
+              bidi-display-reordering nil)
+(setq inhibit-startup-message t
+      inhibit-startup-echo-area-message t
+      initial-scratch-message nil
+      sentence-end-double-space nil
+      custom-file "/dev/null"
+      confirm-kill-emacs 'y-or-n-p)
 
-;; líneas y columna
+
+;; ============================================================
+;; COMPORTAMIENTO DEL EDITOR
+;; ============================================================
+
+(electric-pair-mode 1)
+(global-auto-revert-mode 1)
+(fset 'yes-or-no-p 'y-or-n-p)
+(delete-selection-mode 1)
+(setq scroll-step 1)
+
+
+;; ============================================================
+;; NÚMEROS DE LÍNEA Y COLUMNA
+;; ============================================================
+
 (global-display-line-numbers-mode 1)
-;; (column-number-mode 1)
-(setq inhibit-startup-message t)
+(column-number-mode 1)
 
-;; tema
-(load-theme 'dracula t)
+
+;; ============================================================
+;; HISTORIAL Y ARCHIVOS RECIENTES
+;; ============================================================
+
+(savehist-mode 1)
+(recentf-mode 1)
+(setq recentf-max-saved-items nil)
+
+
+;; ============================================================
+;; BACKUPS
+;; ============================================================
+
+(setq make-backup-files nil
+      auto-save-default nil)
+
+
+;; ============================================================
+;; TEMA
+;; ============================================================
+
+(use-package dracula-theme
+  :config
+  (load-theme 'dracula t))
+
+
+;; ============================================================
+;; WHICH-KEY
+;; ============================================================
 
 (use-package which-key
   :config
   (which-key-mode))
 
-;; backups en una carpeta
-(setq make-backup-files nil)
-(setq auto-save-default nil)
 
-;; saca la confirmacion de cerrar buffer
-;;(setq confirm-kill-processes nil)
+;; ============================================================
+;; UNDO-TREE
+;; ============================================================
 
-;; recargar archivos cambiados afuera de emacs
-(global-auto-revert-mode 1)
-
-;; parenthesis matching
-(show-paren-mode 1)
-
-;; y/n en vez de yes/no
-(fset 'yes-or-no-p 'y-or-n-p)
-
-;;;;;;;;; basic
-
-;; ----------------------------
-;; completion moderno
-;; ----------------------------
-
-(use-package vertico
-  :init
-  (vertico-mode))
-
-(use-package orderless
+(use-package undo-tree
   :custom
-  (completion-styles '(orderless basic))
-  (completion-category-defaults nil)
-  (completion-category-overrides
-   '((file (styles partial-completion)))))
-
-(use-package marginalia
-  :init
-  (marginalia-mode))
-
-(use-package consult
-  :bind (("C-x b" . consult-buffer)
-         ("C-x C-f" . find-file)))
-
-(use-package rainbow-delimiters
-  :hook (prog-mode . rainbow-delimiters-mode))
-
-(savehist-mode 1)
-(recentf-mode 1)
-
-;; ----------------------------
-;; funciones custom
-;; ----------------------------
-
-(defun my/find-file-or-create-directory (path)
-  "Open file or create directory if PATH ends with /."
-  (interactive "FFind file: ")
-
-  (if (string-suffix-p "/" path)
-      (progn
-        (make-directory path t)
-        (dired path))
-    (find-file path)))
-
-
-(defun my/kill-buffer-force ()
-  (interactive)
-  (let ((kill-buffer-query-functions nil)
-        (confirm-kill-processes nil))
-    (kill-current-buffer)))
-;; ----------------------------
-;; terminal
-;; ----------------------------
-
-(use-package vterm
+  (undo-tree-auto-save-history nil)
   :config
-  (add-hook 'vterm-mode-hook #'evil-insert-state)
-
-  (add-hook 'vterm-mode-hook
-            (lambda ()
-              (evil-local-set-key 'normal (kbd "M-h") 'windmove-left)
-              (evil-local-set-key 'normal (kbd "M-j") 'windmove-down)
-              (evil-local-set-key 'normal (kbd "M-k") 'windmove-up)
-              (evil-local-set-key 'normal (kbd "M-l") 'windmove-right))))
+  (global-undo-tree-mode))
 
 
-
-;; ----------------------------
-;; keybinds
-;; ----------------------------
+;; ============================================================
+;; EVIL MODE
+;; ============================================================
 
 (use-package evil
-  :init
-  (setq evil-want-integration t)
-  (setq evil-want-keybinding nil)
+  :custom
+  (evil-want-integration t)
+  (evil-want-keybinding nil)
+  (evil-want-C-u-scroll t)
+  (evil-want-minibuffer t)
+  (evil-undo-system 'undo-tree)
+  (evil-auto-balance-windows nil)
   :config
   (evil-mode 1)
 
-  (define-key evil-motion-state-map
-    (kbd "0")
-    #'evil-first-non-blank))
+  (evil-set-initial-state 'magit-status-mode  'motion)
+  (evil-set-initial-state 'magit-diff-mode    'motion)
+  (evil-set-initial-state 'magit-stashes-mode 'motion)
+  (evil-set-initial-state 'compilation-mode   'motion)
+  (evil-set-initial-state 'special-mode       'motion)
+  (evil-set-initial-state 'Info-mode          'motion)
+
+  (define-key evil-normal-state-map (kbd "m") 'evil-record-macro)
+
+  (define-key evil-normal-state-map (kbd ":") nil)
+  (define-key evil-motion-state-map (kbd ":") nil)
+  (define-key evil-visual-state-map (kbd ":") nil)
+
+  (define-key evil-normal-state-map (kbd "#") #'comment-dwim)
+  (define-key evil-visual-state-map (kbd "#") #'comment-dwim)
+
+  (define-key evil-normal-state-map (kbd "0") 'evil-first-non-blank)
+  (define-key evil-motion-state-map (kbd "0") 'evil-first-non-blank)
+  (define-key evil-visual-state-map (kbd "0") 'evil-first-non-blank))
+
+
+;; ============================================================
+;; ESCAPE UNIVERSAL
+;; ============================================================
+
+(defadvice keyboard-escape-quit
+    (around keyboard-escape-quit-dont-close-windows activate)
+  (let ((buffer-quit-function (lambda () ())))
+    ad-do-it))
+
+(defun my/escape ()
+  "Escape universal estilo Vim."
+  (interactive)
+  (cond
+   ((and (bound-and-true-p corfu-mode) corfu--candidates)
+    (corfu-quit))
+   ((or (evil-insert-state-p) (evil-replace-state-p))
+    (evil-normal-state))
+   ((evil-visual-state-p)
+    (evil-exit-visual-state))
+   (t
+    (keyboard-quit))))
+
+(global-set-key (kbd "<escape>") #'my/escape)
+(global-set-key (kbd "<f12>") #'keyboard-escape-quit)
+
+(with-eval-after-load 'evil
+  (dolist (map (list minibuffer-local-map
+                     minibuffer-local-ns-map
+                     minibuffer-local-completion-map
+                     minibuffer-local-must-match-map
+                     minibuffer-local-filename-completion-map))
+    (define-key map (kbd "<f12>") #'abort-minibuffers)
+    (evil-define-key 'insert map
+      (kbd "<escape>") #'evil-normal-state
+      (kbd "<f12>")    #'abort-minibuffers)
+    (evil-define-key 'normal map
+      (kbd "j")        #'next-line-or-history-element
+      (kbd "k")        #'previous-line-or-history-element
+      (kbd "<f12>")    #'abort-minibuffers)))
+
+
+;; ============================================================
+;; EVIL-COLLECTION
+;; ============================================================
 
 (use-package evil-collection
   :after evil
   :config
   (evil-collection-init))
 
-(use-package general
+
+;; ============================================================
+;; DIRED
+;; ============================================================
+
+(use-package dired
+  :custom
+  (dired-dwim-target t)
+  (dired-listing-switches "-lvah")
   :config
+  (defun my/dired-find-file ()
+    "Abre directorio sin crear un nuevo buffer."
+    (interactive)
+    (if (file-directory-p (dired-get-file-for-visit))
+        (dired-find-alternate-file)
+      (dired-find-file)))
+  (defun my/dired-up-directory ()
+    "Sube un nivel sin acumular buffers."
+    (interactive)
+    (let ((buf (current-buffer)))
+      (dired-up-directory)
+      (kill-buffer buf)))
 
-  (setq general-auto-unbind-keys t)
+  (setq dired-mode-map (make-keymap))
+  (evil-set-initial-state 'dired-mode 'motion)
+  (evil-define-key 'motion dired-mode-map
+    (kbd "q")   'my/dispatcher/body
+    (kbd "RET") 'my/dired-find-file
+    (kbd "u")   'my/dired-up-directory
+    (kbd "SPC") 'dired-mark
+    (kbd "x")   'dired-do-delete
+    (kbd "d")   'dired-do-rename
+    (kbd "y")   'dired-do-copy
+    (kbd "R")   'revert-buffer)
 
-  (general-create-definer my/leader-keys
-    :states '(normal visual emacs)
-    :keymaps 'override
-    :prefix "q"
-    :global-prefix "C-q")
-
-  (my/leader-keys
-  ;; archivos
-  "f" '(my/find-file-or-create-directory :which-key "find file")
-
-  ;; abrir archivos recientes
-  "r" '(consult-recent-file :which-key "recent files")
-
-  ;; buffers
-  "b" '(consult-buffer :which-key "buffers")
-
-  ;; guardar
-  "s" '(save-buffer :which-key "save buffer")
-
-  ;; git
-  "g" '(magit-status :which-key "magit")
-
-  ;; terminal
-  "t" '(vterm :which-key "terminal")
-
-  ;; último buffer
-  "q" '(mode-line-other-buffer :which-key "last buffer")
-
-  ;; kill buffer
-  "k" '(my/kill-buffer-force :which-key "kill buffer")
-  ;; cierra una ventana
-  "w" '(delete-window :which-key "close window")
-  ;; buscar dentro del archivo
-  "/" '(consult-line :which-key "search")
+  (defun my/dired-setup ()
+    (hl-line-mode)
+    (dired-hide-details-mode))
+  (add-hook 'dired-mode-hook 'my/dired-setup))
 
 
-  ;; ----------------------------
-  ;; splits
-  ;; ----------------------------
+;; ============================================================
+;; MOVIMIENTO ENTRE VENTANAS
+;; ============================================================
+
+(global-set-key (kbd "M-h") #'windmove-left)
+(global-set-key (kbd "M-l") #'windmove-right)
+(global-set-key (kbd "M-k") #'windmove-up)
+(global-set-key (kbd "M-j") #'windmove-down)
 
 
-  "|" '(split-window-right :which-key "vertical split")
-  "-" '(split-window-below :which-key "horizontal split") 
+;; ============================================================
+;; HYDRA + DISPATCHER EN "q"
+;; ============================================================
 
-  ;; ----------------------------
-  ;; lsp / ide
-  ;; ----------------------------
+(use-package hydra)
 
-  "i" '(:ignore t :which-key "lsp")
+(defhydra my/vc-dispatcher (:color teal :hint nil)
+  "
+  Git
+  ──────────────────────────────────────
+  _v_ status      _l_ log         _b_ blame
+  _h_ file log    _d_ diff        _s_ switch branch
+  _c_ commit      _p_ push        _u_ pull
+  _q_ volver      _<f12>_ cancelar
+  "
+  ("v" magit-status)
+  ("h" magit-log-buffer-file)
+  ("l" magit-log-current)
+  ("d" (magit-diff-range "HEAD"))
+  ("b" magit-blame-addition)
+  ("s" magit-checkout)
+  ("c" magit-commit-create)
+  ("p" magit-push-current-to-upstream)
+  ("u" magit-pull-from-upstream)
+  ("q" my/dispatcher/body)
+  ("<f12>" nil))
 
-  ;; ir a definición
-  "id" '(lsp-find-definition :which-key "definition")
+(defhydra my/lsp-dispatcher (:color teal :hint nil)
+  "
+  LSP
+  ──────────────────────────────────────
+  _d_ documentación      _r_ referencias
+  _D_ ir a definición    _a_ code actions
+  _n_ renombrar símbolo  _f_ formatear
+  _e_ siguiente error    _b_ volver atrás
+  _q_ volver             _<f12>_ cancelar
+  "
+  ("d" lsp-describe-thing-at-point)
+  ("D" lsp-ui-peek-find-definitions)
+  ("r" lsp-ui-peek-find-references)
+  ("n" lsp-rename)
+  ("a" lsp-execute-code-action)
+  ("e" flymake-goto-next-error)
+  ("f" my/format-buffer)
+  ("b" xref-go-back)
+  ("q" my/dispatcher/body)
+  ("<f12>" nil))
 
-  ;; documentación
-  "ih" '(lsp-describe-thing-at-point :which-key "hover docs")
-  
-  ;; formatting
-  "if" '(lsp-format-buffer :which-key "format")
+(defhydra my/dispatcher (:color teal :hint nil)
+  "
+  Dispatcher
+  ──────────────────────────────────────────────────────
+  Archivos            Buffers             Texto
+  _f_ abrir           _b_ cambiar         _/_ buscar proyecto
+  _r_ recientes       _k_ cerrar          _l_ buscar buffer
+  _s_ guardar         _q_ buffer anterior _+_ zoom+ _-_ zoom-
+  _d_ directorio
+  ──────────────────────────────────────────────────────
+  Ventanas            Código              Ayuda
+  _1_ solo esta       _g_ git             _hf_ función
+  _2_ dividir ↓       _i_ lsp             _hv_ variable
+  _3_ dividir →       _<f12>_ cancelar    _hk_ tecla
+  "
+  ("f" find-file)
+  ("r" consult-recent-file)
+  ("s" save-buffer)
+  ("d" consult-dir)
+  ("b" consult-buffer)
+  ("k" kill-current-buffer)
+  ("q" (switch-to-buffer (other-buffer)))
+  ("/" consult-ripgrep)
+  ("l" consult-line)
+  ("1" delete-other-windows)
+  ("2" split-window-below)
+  ("3" split-window-right)
+  ("w" delete-window)
+  ("+" (text-scale-increase 1) :color red)
+  ("=" (text-scale-increase 1) :color red)
+  ("-" (text-scale-increase -1) :color red)
+  ("g" my/vc-dispatcher/body)
+  ("i" my/lsp-dispatcher/body)
+  ("hf" helpful-callable)
+  ("hv" helpful-variable)
+  ("hk" helpful-key)
+  ("<f12>" nil))
 
-  ;; errores
-  "ie" '(flycheck-list-errors :which-key "errors")
+(with-eval-after-load 'evil
+  (define-key evil-normal-state-map (kbd "q") 'my/dispatcher/body)
+  (define-key evil-motion-state-map (kbd "q") 'my/dispatcher/body)
+  (define-key evil-emacs-state-map  (kbd "q") 'my/dispatcher/body))
 
-  ;; restart lsp
-  "iR" '(lsp-restart-workspace :which-key "restart lsp")))
+
+;; ============================================================
+;; STACK DE COMPLETION MODERNO
+;; ============================================================
+
+(use-package vertico
+  :init (vertico-mode)
+  :config
+  (advice-add 'vertico--setup :after #'evil-normalize-keymaps)
+  (evil-define-key 'insert vertico-map
+    (kbd "<escape>") #'evil-normal-state
+    (kbd "<f12>")    #'abort-minibuffers)
+  (evil-define-key 'normal vertico-map
+    (kbd "j")        #'vertico-next
+    (kbd "k")        #'vertico-previous
+    (kbd "<f12>")    #'abort-minibuffers
+    (kbd "RET")      #'vertico-exit))
+
+(use-package orderless
+  :custom
+  (completion-styles '(orderless basic)))
+
+(use-package marginalia
+  :init (marginalia-mode))
+
+(use-package consult
+  :bind
+  ("C-x b" . consult-buffer))
 
 
-;; ----------------------------
-;; navegacion de venatanas
-;; ----------------------------
-
-  (global-set-key (kbd "M-h") 'windmove-left)
-  (global-set-key (kbd "M-j") 'windmove-down)
-  (global-set-key (kbd "M-k") 'windmove-up)
-  (global-set-key (kbd "M-l") 'windmove-right)
- 
-
-;; ----------------------------
-;; programación
-;; ----------------------------
-
-(use-package magit)
+;; ============================================================
+;; CORFU
+;; ============================================================
 
 (use-package corfu
-  :init
-  (global-corfu-mode)
-
   :custom
   (corfu-auto t)
-  (corfu-cycle t)
   (corfu-auto-delay 0.2)
-  (corfu-auto-prefix 1))
+  :init (global-corfu-mode))
 
 
-(add-hook 'lsp-completion-mode-hook
-          (lambda ()
-            (setq-local completion-styles '(orderless basic))
-            (setq-local completion-category-defaults nil)))
+;; ============================================================
+;; CAPE
+;; ============================================================
 
 (use-package cape
   :init
-  (add-to-list 'completion-at-point-functions #'cape-file))
+  (add-to-list 'completion-at-point-functions #'cape-file)
+  (add-to-list 'completion-at-point-functions #'cape-dabbrev)
+  (add-to-list 'completion-at-point-functions #'cape-keyword))
 
 
-(use-package envrc
+;; ============================================================
+;; CONSULT-DIR
+;; ============================================================
+
+(use-package consult-dir
   :config
-  (envrc-global-mode))
+  (setq consult-dir-sources
+        '((:name "Dirs"
+           :narrow   ?d
+           :category file
+           :face     consult-file
+           :items    (lambda ()
+                       '("~/nix-config/"
+                         "~/Documents/projects/"
+                         "~/Documents/org/")))))
+  :bind
+  (:map minibuffer-local-map
+        ("C-d" . consult-dir)))
 
 
-
-
-;; ----------------------------
-;; LSP - soporte de lenguajes
-;; ----------------------------
-
-(setq read-process-output-max (* 1024 1024))
+;; ============================================================
+;; LSP-MODE
+;; ============================================================
 
 (use-package lsp-mode
   :custom
+  (lsp-keymap-prefix "C-c l")
+  (lsp-idle-delay 0.3)
   (lsp-lens-enable nil)
-  (lsp-eldoc-render-all nil)
-  (lsp-completion-provider :capf)
-
-  (lsp-csharp-server-path (executable-find "OmniSharp"))
-  
-  :commands
-  (lsp lsp-deferred))
-
-
+  (lsp-headerline-breadcrumb-enable nil)
+  (lsp-enable-snippet nil)
+  (lsp-completion-provider :none)
+  :hook
+  ((haskell-mode . lsp-deferred)
+   (nix-mode     . lsp-deferred)
+   (lsp-mode     . lsp-enable-which-key-integration))
+  :config
+  (lsp-register-client
+   (make-lsp-client
+    :new-connection (lsp-stdio-connection '("nixd"))
+    :major-modes '(nix-mode)
+    :server-id 'nixd)))
 
 (use-package lsp-ui
-  :after lsp-mode
   :custom
   (lsp-ui-doc-enable t)
-  (lsp-ui-doc-position 'bottom)
-  (lsp-ui-doc-delay 0.5)
+  (lsp-ui-doc-show-with-cursor nil)
+  (lsp-ui-doc-position 'at-point)
   (lsp-ui-sideline-enable nil)
+  :hook (lsp-mode . lsp-ui-mode))
 
-  :config
-  (add-to-list
-   'display-buffer-alist
-   '("\\*lsp-help\\*"
-     (display-buffer-same-window))))
+(use-package lsp-pyright
+  :hook (python-mode . (lambda ()
+                         (require 'lsp-pyright)
+                         (lsp-deferred))))
 
-(use-package flycheck
-  :init
-  (global-flycheck-mode)
 
+;; ============================================================
+;; HASKELL-MODE
+;; ============================================================
+
+(use-package haskell-mode)
+
+
+;; ============================================================
+;; FORMATEO POR MODO
+;; ============================================================
+
+(defun my/alejandra-format-buffer ()
+  "Formatea el buffer actual con alejandra (para nix-mode)."
+  (let ((pos (point)))
+    (shell-command-on-region
+     (point-min) (point-max)
+     "alejandra --quiet -"
+     nil t "*alejandra-errors*")
+    (goto-char (min pos (point-max)))))
+
+(defun my/format-buffer ()
+  "Formatea: alejandra para nix, lsp para el resto."
+  (interactive)
+  (cond
+   ((derived-mode-p 'nix-mode) (my/alejandra-format-buffer))
+   ((bound-and-true-p lsp-mode) (lsp-format-buffer))
+   (t (message "No hay formateador disponible"))))
+
+(add-hook 'nix-mode-hook
+          (lambda ()
+            (add-hook 'before-save-hook #'my/alejandra-format-buffer nil t)))
+
+
+;; ============================================================
+;; FLYMAKE
+;; ============================================================
+
+(setq read-process-output-max (* 1024 1024))
+
+(use-package flymake
+  :hook (prog-mode . flymake-mode))
+
+
+;; ============================================================
+;; HELPFUL
+;; ============================================================
+
+(use-package helpful
+  :bind
+  ("C-h f" . helpful-callable)
+  ("C-h v" . helpful-variable)
+  ("C-h k" . helpful-key))
+
+
+;; ============================================================
+;; WGREP
+;; ============================================================
+
+(use-package wgrep)
+
+
+;; ============================================================
+;; MAGIT
+;; ============================================================
+
+(use-package magit
   :custom
-  (flycheck-indication-mode nil)
-  (flycheck-display-errors-delay 0.1)
-  (flycheck-check-syntax-automatically '(save mode-enabled))
-
+  (magit-no-message '("Turning on"))
+  :bind ("C-x g" . magit-status)
   :config
-  (setq flycheck-emacs-lisp-load-path 'inherit))
+  (evil-define-key 'motion magit-mode-map
+    (kbd "q") 'my/dispatcher/body)
+  (evil-define-key 'normal magit-mode-map
+    (kbd "q") 'my/dispatcher/body))
 
 
-;;; csharp
+;; ============================================================
+;; ENVRC
+;; ============================================================
 
-(use-package csharp-mode
-  :mode "\\.cs\\'")
-
-(add-hook 'csharp-mode-hook #'lsp)
-
-;; dotnet tools
-(add-to-list 'load-path "~/.config/emacs/lisp/")
-
-(use-package dotnet-tools
-  :load-path "~/.config/emacs/lisp/")
-
-(use-package dotnet-hydra
-  :load-path "~/.config/emacs/lisp/"
-  :demand t)
-;; -----------------------------
-;; nix
-;; -----------------------------
+(use-package envrc
+  :init
+  (envrc-global-mode))
 
 
-(use-package nix-mode
-  :mode ("\\.nix\\'" . nix-mode))
+;; ============================================================
+;; GPTEL + COPILOT
+;; ============================================================
 
-
-;; ----------------------------
-;; modos web
-;; ----------------------------
-
-(use-package web-mode
-  :mode ("\\.html\\'")
-  :hook
-  (web-mode . lsp-deferred))
-
-(use-package json-mode
-  :mode "\\.json\\'")
-
-;; tree-sitter built-in (emacs 30)
-(defun my/typescript-setup ()
-  (setq-local indent-tabs-mode nil)
-  (setq-local tab-width 2)
-  (lsp-deferred))
-
-(add-to-list 'auto-mode-alist '("\\.tsx\\'" . tsx-ts-mode))
-(add-to-list 'auto-mode-alist '("\\.ts\\'" . typescript-ts-mode))
-(add-to-list 'auto-mode-alist '("\\.js\\'" . js-ts-mode))
-
-(add-hook 'typescript-ts-mode-hook #'my/typescript-setup)
-(add-hook 'tsx-ts-mode-hook #'my/typescript-setup)
-(add-hook 'js-ts-mode-hook #'my/typescript-setup)
-(add-hook 'html-mode-hook #'lsp-deferred)
-
-;; ----------------------------
-;; snippets
-;; ----------------------------
-
-(use-package yasnippet
+(use-package gptel
   :config
-  (yas-global-mode 1))
+  (setq gptel-backend (gptel-make-gh-copilot "Copilot"))
+  (setq gptel-model 'gpt-4o))
 
 
-(electric-pair-mode 1)
+;; ============================================================
+;; RESTAURAR GC
+;; ============================================================
 
-
-
-
-;; ----------------------------
-;; peticiones http
-;; ----------------------------
-(use-package restclient
-  :mode ("\\.http\\'" . restclient-mode))
-
-(provide 'init)
-;;; init.el ends here
+(setq gc-cons-threshold 16777216
+      gc-cons-percentage 0.1
+      file-name-handler-alist my/file-name-handler-alist)
