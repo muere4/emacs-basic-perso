@@ -4,7 +4,8 @@
   lib,
   inputs,
   ...
-}: let
+}:
+let
   users = ["muere"];
 in {
   # ============================================================
@@ -23,8 +24,10 @@ in {
 
   environment.systemPackages = with pkgs; [
     ripgrep
-    alejandra
-    nixd
+    texliveMedium
+    texlivePackages.dvisvgm
+    nixd           
+    nixfmt-rfc-style
   ];
 
   # ============================================================
@@ -34,48 +37,53 @@ in {
   home-manager.users = lib.genAttrs users (username: {
     programs.emacs = {
       enable = true;
-      package = pkgs.emacs30-pgtk;
+      package = pkgs.emacs30-pgtk.override { withTreeSitter = true; };
       extraPackages = epkgs:
         with epkgs; [
           # --- UI ---
           dracula-theme
+
+          # --- Entorno ---
+          envrc
+          nix-mode
+
+          # --- Utilidades ---
+          gptel
+          preview-dvisvgm
+
+          # --- Completion ---
           vertico
           orderless
           marginalia
           consult
+          corfu
           consult-dir
 
-          # --- Modos de lenguaje ---
-          nix-mode
-          haskell-mode
+          # --- vc ---
+          magit
+
 
           # --- LSP ---
           lsp-mode
           lsp-ui
-          lsp-pyright
-          # --- Autocompletado ---
-          corfu
-          cape
 
-          # --- Git ---
-          magit
+          # --- Haskell ---
+          haskell-mode
+          lsp-haskell
 
-          # --- Modal editing ---
+          # --- Evil ---
           evil
           evil-collection
-          undo-tree
+          general
 
-          # --- Navegación / búsqueda ---
-          wgrep
-          restclient
 
-          # --- Entorno ---
-          envrc
+          # --- Treesitter grammars ---
+          (treesit-grammars.with-grammars (g: [
+            g.tree-sitter-python
+            g.tree-sitter-nix
+          ]))
 
-          # --- Utilidades ---
-          hydra
-          helpful
-          gptel
+          
         ];
     };
 
